@@ -1,0 +1,58 @@
+/* تسویه‌حساب ورسکالا — چیدمان فشرده و زمان گسیل پیک اصفهان */
+:root{--vpc-green:#01AE37;--vpc-green-d:#019A31;--vpc-line:#e3e8e5;--vpc-soft:#f4faf6;--vpc-text:#2b2f2d;--vpc-muted:#6b726e;--vpc-r:12px}
+
+/* ---------- فیلدها: شبکهٔ دوستونه ---------- */
+body.vpc-compact .woocommerce-billing-fields__field-wrapper,
+body.vpc-compact .woocommerce-shipping-fields__field-wrapper{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+body.vpc-compact .woocommerce-billing-fields__field-wrapper>.form-row,
+body.vpc-compact .woocommerce-shipping-fields__field-wrapper>.form-row{width:auto!important;float:none!important;margin:0!important;padding:0!important;min-width:0}
+body.vpc-compact .form-row.vpc-wide{grid-column:1/-1}
+body.vpc-compact .form-row.vpc-hidden,body .form-row.vpc-hidden{display:none!important}
+body.vpc-compact .woocommerce-billing-fields .form-row label,
+body.vpc-compact .woocommerce-shipping-fields .form-row label{font-size:13px;margin-bottom:4px;line-height:1.4;color:var(--vpc-muted)}
+body.vpc-compact .woocommerce-billing-fields .input-text,
+body.vpc-compact .woocommerce-billing-fields select,
+body.vpc-compact .woocommerce-billing-fields .select2-selection,
+body.vpc-compact .woocommerce-shipping-fields .input-text,
+body.vpc-compact .woocommerce-shipping-fields select{height:44px;min-height:44px;border-radius:10px;font-size:15px}
+body.vpc-compact .woocommerce-billing-fields .select2-selection__rendered{line-height:42px}
+body.vpc-compact .woocommerce-billing-fields h3,
+body.vpc-compact .woocommerce-shipping-fields h3{font-size:16px;margin-bottom:10px}
+body.vpc-compact input[dir="ltr"]{text-align:left}
+@media (max-width:359px){
+	body.vpc-compact .woocommerce-billing-fields__field-wrapper,
+	body.vpc-compact .woocommerce-shipping-fields__field-wrapper{grid-template-columns:1fr}
+}
+
+/* ---------- بخش سپارش و پرداخت: فاصله‌های کمتر ---------- */
+body.vpc-compact #order_review .shop_table th,
+body.vpc-compact #order_review .shop_table td{padding-top:10px;padding-bottom:10px}
+body.vpc-compact #payment .wc_payment_methods>li{margin:0 0 8px;padding:10px 12px;border:1px solid var(--vpc-line);border-radius:var(--vpc-r);list-style:none}
+body.vpc-compact #payment .wc_payment_methods>li:has(input:checked){border-color:var(--vpc-green);background:var(--vpc-soft)}
+body.vpc-compact #payment .payment_box{margin:8px 0 0;padding:8px 10px;font-size:13px}
+body.vpc-compact .woocommerce-privacy-policy-text{font-size:12px;line-height:1.7;color:var(--vpc-muted)}
+body.vpc-compact #place_order{width:100%;height:52px;border-radius:var(--vpc-r);font-size:16px}
+
+/* ---------- قلم: دکمه و ورودی‌ها قلم قالب را به ارث نمی‌برند ---------- */
+.vpc-isf,.vpc-isf button,.vpc-isf input,.vpc-isf label,.vpc-nofree-note,
+body.vpc-compact .woocommerce-checkout input,body.vpc-compact .woocommerce-checkout select,
+body.vpc-compact .woocommerce-checkout textarea,body.vpc-compact .woocommerce-checkout button{font-family:inherit}
+
+/* ---------- بلوک پیک اصفهان ---------- */
+.vpc-isf{margin:16px 0 4px;padding:14px;border:1px solid var(--vpc-line);border-radius:var(--vpc-r);background:#fff}
+.vpc-isf[hidden]{display:none!important}
+.vpc-isf__head{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.vpc-isf__head strong{font-size:15px;color:var(--vpc-text)}
+.vpc-isf__head span{font-size:12.5px;color:var(--vpc-muted)}
+
+.vpc-isf.is-error{border-color:#d63638;box-shadow:0 0 0 1px #d63638}
+.vpc-slot{margin-top:4px}
+.vpc-slot__list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:768px){.vpc-slot__list{grid-template-columns:repeat(3,1fr)}}
+.vpc-chip{position:relative;margin:0!important;cursor:pointer}
+.vpc-chip input{position:absolute;opacity:0;pointer-events:none}
+.vpc-chip span{display:block;padding:9px 8px;text-align:center;font-size:12.5px;line-height:1.5;border:1px solid var(--vpc-line);border-radius:10px;background:#fff;color:var(--vpc-text);transition:border-color .15s,background .15s}
+.vpc-chip input:checked+span{border-color:var(--vpc-green);background:var(--vpc-soft);color:var(--vpc-green-d);font-weight:600}
+.vpc-chip input:focus-visible+span{outline:2px solid var(--vpc-green);outline-offset:2px}
+.vpc-note{font-size:13px;color:#b35400;margin:0}
+.vpc-nofree-note{margin:6px 0 0!important;font-size:12.5px;color:#b35400}

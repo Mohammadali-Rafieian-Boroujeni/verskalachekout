@@ -1,0 +1,137 @@
+/* تسویه‌حساب ورسکالا — برگهٔ تنظیمات */
+.vpc-admin{--g:#01AE37;--g-d:#019A31;--g-soft:#effaf2;--line:#e2e6e4;--text:#1f2422;--muted:#6b726e;--card:#fff;--bg:#f6f7f7;--r:12px;
+	max-width:1180px;color:var(--text)}
+
+/* ---------- قلم: همهٔ اجزا، حتی ورودی‌ها و فهرست‌های select2 که به body افزوده می‌شوند ---------- */
+.vpc-admin,.vpc-admin h1,.vpc-admin h2,.vpc-admin p,.vpc-admin label,.vpc-admin th,.vpc-admin td,
+.vpc-admin input,.vpc-admin select,.vpc-admin textarea,.vpc-admin button,.vpc-admin .button,
+.woocommerce_page_vereskala-checkout .select2-container,.woocommerce_page_vereskala-checkout .select2-results,
+.woocommerce_page_vereskala-checkout #wpbody .notice{font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif!important;letter-spacing:0}
+.vpc-admin .dashicons{font-family:dashicons!important}
+
+/* ---------- سربرگ ---------- */
+.vpc-hero{display:flex;align-items:center;gap:16px;margin:18px 0 14px;padding:18px 20px;border-radius:16px;color:#fff;
+	background:linear-gradient(135deg,#01AE37 0%,#018a2c 100%);box-shadow:0 6px 20px rgba(1,138,44,.18)}
+.vpc-hero__icon{flex:0 0 52px;height:52px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.vpc-hero__icon .dashicons{font-size:28px;width:28px;height:28px;color:#fff}
+.vpc-hero__text{flex:1;min-width:0}
+.vpc-admin .vpc-hero h1{margin:0;padding:0;font-size:21px;font-weight:700;color:#fff;line-height:1.5}
+.vpc-hero p{margin:2px 0 0;font-size:13px;opacity:.9}
+.vpc-ver{display:inline-block;margin-inline-start:8px;padding:2px 10px;border-radius:20px;font-size:11.5px;font-weight:500;background:rgba(255,255,255,.2);vertical-align:middle}
+.vpc-hero__stats{display:flex;gap:10px}
+.vpc-hero__stats span{padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.14);font-size:12px;text-align:center;line-height:1.4;white-space:nowrap}
+.vpc-hero__stats b{display:block;font-size:18px;font-weight:700}
+.vpc-admin .vpc-notice{margin:0 0 14px;border-radius:10px}
+
+/* ---------- برگه‌ها ---------- */
+.vpc-tabs{display:flex;gap:4px;padding:5px;margin:0 0 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow-x:auto;scrollbar-width:thin}
+.vpc-tab{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:10px;color:var(--muted);font-size:13.5px;font-weight:500;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+.vpc-tab .dashicons{font-size:18px;width:18px;height:18px}
+.vpc-tab:hover{color:var(--text);background:var(--bg)}
+.vpc-tab:focus{box-shadow:none;outline:2px solid var(--g);outline-offset:1px}
+.vpc-tab.is-active{color:#fff;background:var(--g);box-shadow:0 2px 8px rgba(1,174,55,.28)}
+.vpc-count{min-width:20px;padding:0 6px;border-radius:10px;font-style:normal;font-size:11px;line-height:20px;text-align:center;background:rgba(0,0,0,.08)}
+.vpc-tab.is-active .vpc-count{background:rgba(255,255,255,.25)}
+
+/* ---------- برگهٔ محتوا: هر بخش ووکامرس یک کارت ---------- */
+.vpc-panel[hidden]{display:none!important}
+.vpc-panel>h2{margin:0;padding:18px 22px 4px;font-size:16px;font-weight:700;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:var(--r) var(--r) 0 0}
+.vpc-panel>h2+div{margin:0;padding:2px 22px 10px;font-size:12.5px;line-height:1.9;color:var(--muted);background:var(--card);border:1px solid var(--line);border-top:0;border-bottom:0}
+.vpc-panel>h2+div p{margin:0 0 4px;font-size:12.5px;line-height:1.9}
+.vpc-panel>.form-table{margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-top:1px dashed var(--line);border-radius:0 0 var(--r) var(--r)}
+.vpc-panel>h2+.form-table{border-top:1px solid var(--line)}
+.vpc-panel .form-table th{width:230px;padding:16px 22px;font-weight:500;font-size:13px}
+.vpc-panel .form-table td{padding:12px 22px}
+.vpc-panel .form-table tr+tr th,.vpc-panel .form-table tr+tr td{border-top:1px solid #f0f2f1}
+.vpc-admin input[type=text],.vpc-admin input[type=password],.vpc-admin textarea,.vpc-admin select{border-radius:8px;border-color:#cfd6d2;min-height:38px;font-size:13.5px}
+.vpc-admin input[type=text]:focus,.vpc-admin input[type=password]:focus,.vpc-admin textarea:focus{border-color:var(--g);box-shadow:0 0 0 1px var(--g)}
+.vpc-admin .form-table .description{font-size:12px;color:var(--muted)}
+.vpc-admin .select2-container{width:100%!important;max-width:560px}
+.vpc-admin .select2-container--default .select2-selection--multiple{border-radius:8px;border-color:#cfd6d2;min-height:38px}
+.vpc-admin .select2-container--default.select2-container--focus .select2-selection--multiple{border-color:var(--g)}
+.vpc-admin .select2-selection__choice{border-radius:6px!important;background:var(--g-soft)!important;border-color:#bfe8cc!important;color:var(--g-d)!important}
+
+/* ---------- قاعده‌ها ---------- */
+.vpc-panel .vpc-rules-row>td{padding:16px 22px 20px!important}
+.vpc-rules{display:flex;flex-direction:column;gap:14px}
+.vpc-rule{border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.03);transition:border-color .15s,box-shadow .15s,opacity .15s}
+.vpc-rule:hover{border-color:#cdd6d1;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.vpc-rule.is-new{animation:vpcIn .3s ease}
+@keyframes vpcIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.vpc-rule.is-off{opacity:.6}
+.vpc-rule.is-off .vpc-rule__grid{filter:grayscale(1)}
+.vpc-rule__head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #eef1ef;background:linear-gradient(#fbfcfb,#f7f9f8);border-radius:var(--r) var(--r) 0 0}
+.vpc-admin .vpc-rule__title{flex:1;min-width:0;border:1px solid transparent!important;background:transparent;font-size:15px!important;font-weight:600;padding:4px 8px;box-shadow:none!important}
+.vpc-admin .vpc-rule__title:hover{border-color:var(--line)!important;background:#fff}
+.vpc-admin .vpc-rule__title:focus{border-color:var(--g)!important;background:#fff}
+.vpc-badge{display:none;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.vpc-badge--free{background:var(--g-soft);color:var(--g-d);border:1px solid #bfe8cc}
+.vpc-rule.is-free .vpc-badge--free{display:inline-block}
+.vpc-icon-btn{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;color:#a0a7a3;cursor:pointer}
+.vpc-icon-btn:hover{background:#fdecec;color:#d63638}
+.vpc-rule__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 18px;padding:16px}
+.vpc-f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vpc-f--wide{grid-column:1/-1}
+.vpc-f>label,.vpc-f__label{font-size:12.5px;font-weight:600;color:var(--text)}
+.vpc-f small{font-weight:400;color:var(--muted);margin-inline-start:4px}
+.vpc-f input[type=text]{width:100%}
+.vpc-f .select2-container{max-width:none}
+.vpc-affix{display:flex;align-items:stretch}
+.vpc-affix input{flex:1;text-align:left;border-radius:0 8px 8px 0!important}
+.vpc-affix span{display:flex;align-items:center;padding:0 12px;border:1px solid #cfd6d2;border-right:0;border-radius:8px 0 0 8px;background:var(--bg);font-size:12px;color:var(--muted)}
+
+/* دکمه‌های گزینه‌ای */
+.vpc-seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--bg);border:1px solid var(--line);align-self:flex-start;max-width:100%}
+.vpc-seg label{margin:0;cursor:pointer}
+.vpc-seg input{position:absolute;opacity:0;pointer-events:none}
+.vpc-seg span{display:block;padding:6px 12px;border-radius:7px;font-size:12.5px;color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
+.vpc-seg input:checked+span{background:#fff;color:var(--g-d);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.vpc-seg input:focus-visible+span{outline:2px solid var(--g)}
+.vpc-free-hint{display:none;color:var(--g-d)!important;margin:0!important}
+.vpc-rule.is-free .vpc-f--mode .vpc-seg{opacity:.45;pointer-events:none}
+.vpc-rule.is-free .vpc-free-hint{display:block}
+
+/* کلید روشن/خاموش */
+.vpc-switch{position:relative;display:inline-flex;align-items:center;gap:10px;margin:0;cursor:pointer}
+.vpc-switch input[type=checkbox]{position:absolute;opacity:0;width:0;height:0}
+.vpc-switch>span{position:relative;flex:0 0 40px;height:22px;border-radius:22px;background:#c7cdc9;transition:background .2s}
+.vpc-switch>span::after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
+.vpc-switch input:checked+span{background:var(--g)}
+.vpc-switch input:checked+span::after{transform:translateX(-18px)}
+.vpc-switch input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+.vpc-switch em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.vpc-switch--inline{align-self:flex-start;min-height:38px}
+
+.vpc-empty{display:flex;align-items:center;gap:14px;padding:22px;border:2px dashed var(--line);border-radius:var(--r);color:var(--muted);background:#fcfdfc}
+.vpc-empty[hidden]{display:none}
+.vpc-empty .dashicons{font-size:34px;width:34px;height:34px;color:#b7c2bc}
+.vpc-empty p{margin:0;line-height:1.9}
+.vpc-rules-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.vpc-admin .vpc-rules-actions .button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:8px}
+.vpc-admin .vpc-rules-actions .dashicons{font-size:17px;width:17px;height:17px}
+
+/* ---------- نوار ذخیره ---------- */
+.vpc-savebar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:flex-end;gap:14px;margin:10px 0 0;padding:12px 18px;
+	border:1px solid var(--line);border-radius:14px 14px 0 0;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);box-shadow:0 -4px 16px rgba(0,0,0,.05)}
+.vpc-savebar.is-dirty{border-color:#f0c36d}
+.vpc-dirty{font-size:12.5px;color:#9a6700}
+.vpc-dirty::before{content:"";display:inline-block;width:8px;height:8px;margin-inline-end:6px;border-radius:50%;background:#e6a700;vertical-align:middle}
+.vpc-admin .vpc-savebar .button-primary{min-height:42px;padding:0 26px;border-radius:10px;font-size:14px;font-weight:600;background:var(--g);border-color:var(--g-d)}
+.vpc-admin .vpc-savebar .button-primary:hover{background:var(--g-d)}
+.vpc-admin .vpc-savebar .button-primary.is-busy{opacity:.7;pointer-events:none}
+
+/* ---------- تلفن و تبلت ---------- */
+@media (max-width:960px){
+	.vpc-rule__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+	.vpc-hero__stats{display:none}
+}
+@media (max-width:600px){
+	.vpc-rule__grid{grid-template-columns:1fr}
+	.vpc-hero{padding:14px}
+	.vpc-panel .form-table th,.vpc-panel .form-table td{display:block;width:auto;padding:10px 16px}
+	.vpc-rule__head{flex-wrap:wrap;gap:8px 10px}
+	.vpc-admin .vpc-rule__title{order:5;flex:1 1 100%}
+	.vpc-icon-btn{margin-inline-start:auto}
+	.vpc-savebar{padding:10px 12px}
+	.vpc-admin .vpc-savebar .button-primary{white-space:nowrap;padding:0 18px}
+}

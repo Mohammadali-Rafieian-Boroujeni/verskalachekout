@@ -1,0 +1,493 @@
+<?php
+/**
+ * منطق خالص (بدون وردپرس) — قابل آزمون از خط فرمان.
+ *
+ * @package VereskalaCheckout
+ */
+
+if ( ! defined( 'ABSPATH' ) && ! defined( 'VPC_TESTING' ) ) {
+	exit;
+}
+
+final class VPC_Core {
+
+	const RATE_POST    = 'vereskala_post_shipping';
+	const RATE_PICKUP  = 'vereskala_pickup';
+	const RATE_HON     = 'vereskala_free_hon_esfahan';
+	const RATE_COURIER = 'vereskala_courier';
+
+	const ISFAHAN = 'اصفهان';
+
+	/* ------------------------------------------------------------------ */
+	/* متن و عدد                                                           */
+	/* ------------------------------------------------------------------ */
+
+	/** ي/ك ← ی/ک، نیم‌فاصله و فاصله‌های تکراری ← یک فاصله. */
+	public static function normalize_fa( $text ) {
+		$text = str_replace( array( 'ي', 'ك', 'ۀ', 'ة' ), array( 'ی', 'ک', 'ه', 'ه' ), (string) $text );
+		$text = str_replace( array( "\xE2\x80\x8C", "\xE2\x80\x8F", "\xE2\x80\x8E" ), ' ', $text );
+		$text = preg_replace( '/\s+/u', ' ', $text );
+		return trim( function_exists( 'mb_strtolower' ) ? mb_strtolower( $text ) : strtolower( $text ) );
+	}
+
+	/** رقم‌های فارسی و عربی ← لاتین. */
+	public static function latin_digits( $text ) {
+		return strtr(
+			(string) $text,
+			array(
+				'۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+				'٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+			)
+		);
+	}
+
+	/** رقم‌های لاتین ← فارسی (برای نمایش). */
+	public static function fa_digits( $text ) {
+		return strtr( (string) $text, array( '0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹' ) );
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* درگاه‌های بدون ارسال رایگان                                          */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * درگاه ترب‌پی هرگز نباید از ارسال رایگان کنار گذاشته شود: بند ۱.۲ قرارداد ترب‌پی
+	 * می‌گوید هزینهٔ ارسال خریدار ترب‌پی باید دقیقاً برابر خریدار درگاه نقدی باشد.
+	 */
+	public static function is_torobpay_gateway( $id ) {
+		$id = strtolower( trim( (string) $id ) );
+		return in_array( $id, array( 'wc_gateway_torobpay', 'torobpay' ), true ) || false !== strpos( $id, 'torobpay' );
+	}
+
+	/** فهرست تنظیم‌شده، بدون ترب‌پی. */
+	public static function clean_nofree_list( $ids ) {
+		$out = array();
+		foreach ( (array) $ids as $id ) {
+			$id = trim( (string) $id );
+			if ( '' !== $id && ! self::is_torobpay_gateway( $id ) ) {
+				$out[] = $id;
+			}
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/** آیا درگاه انتخاب‌شده ارسال رایگان را از بین می‌برد؟ */
+	public static function gateway_blocks_free( $gateway, $nofree_ids ) {
+		$gateway = (string) $gateway;
+		if ( '' === $gateway || self::is_torobpay_gateway( $gateway ) ) {
+			return false;
+		}
+		return in_array( $gateway, self::clean_nofree_list( $nofree_ids ), true );
+	}
+
+	public static function is_isfahan_city( $city ) {
+		return self::ISFAHAN === self::normalize_fa( $city );
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* فاصله و نرخ پیک (نقطه از نشانی ذخیره‌شدهٔ ورسکونتو)                   */
+	/* ------------------------------------------------------------------ */
+
+	/** فاصلهٔ خط مستقیم (کیلومتر). */
+	public static function haversine_km( $lat1, $lng1, $lat2, $lng2 ) {
+		$r    = 6371.0;
+		$dlat = deg2rad( $lat2 - $lat1 );
+		$dlng = deg2rad( $lng2 - $lng1 );
+		$a    = sin( $dlat / 2 ) ** 2 + cos( deg2rad( $lat1 ) ) * cos( deg2rad( $lat2 ) ) * sin( $dlng / 2 ) ** 2;
+		return 2 * $r * asin( min( 1.0, sqrt( $a ) ) );
+	}
+
+	/** مختصات معتبر؟ (محدودهٔ تقریبی ایران) */
+	public static function valid_pin( $lat, $lng ) {
+		if ( ! is_numeric( $lat ) || ! is_numeric( $lng ) ) {
+			return false;
+		}
+		$lat = (float) $lat;
+		$lng = (float) $lng;
+		return $lat >= 24 && $lat <= 40.5 && $lng >= 43 && $lng <= 64;
+	}
+
+	/** [lat,lng] معتبر یا null. */
+	public static function clean_pin( $pin ) {
+		if ( ! is_array( $pin ) ) {
+			return null;
+		}
+		$pin = array_values( $pin );
+		return ( 2 === count( $pin ) && self::valid_pin( $pin[0], $pin[1] ) ) ? array( round( (float) $pin[0], 6 ), round( (float) $pin[1], 6 ) ) : null;
+	}
+
+	/** فاصلهٔ جاده‌ای برآوردی = خط مستقیم × ضریب. */
+	public static function road_km( $pin, $cfg ) {
+		return self::haversine_km( $cfg['store_lat'], $cfg['store_lng'], $pin[0], $pin[1] ) * max( 1.0, (float) $cfg['road_factor'] );
+	}
+
+	/** هزینهٔ پیک: پایه + هر کیلومتر (رو به بالا)، گرد به بالا. */
+	public static function courier_cost( $km, $cfg ) {
+		$cost  = (float) $cfg['courier_base'] + ceil( max( 0.0, $km ) ) * (float) $cfg['courier_per_km'];
+		$round = (float) $cfg['courier_round'];
+		if ( $round > 0 ) {
+			$cost = ceil( $cost / $round - 1e-9 ) * $round;
+		}
+		return $cost;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* نرخ وزنی (پست)                                                      */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * «500=150000» در هر خط ← [500=>150000, ...] مرتب صعودی.
+	 *
+	 * @param string $text متن تنظیمات.
+	 * @return array
+	 */
+	public static function parse_tiers( $text ) {
+		$tiers = array();
+		foreach ( preg_split( '/[\r\n,]+/', self::latin_digits( (string) $text ) ) as $line ) {
+			if ( preg_match( '/^\s*(\d+)\s*[=:]\s*(\d+)\s*$/', $line, $m ) ) {
+				$tiers[ (int) $m[1] ] = (int) $m[2];
+			}
+		}
+		ksort( $tiers );
+		return $tiers;
+	}
+
+	public static function weight_cost( $grams, $cfg ) {
+		$tiers = $cfg['tiers'];
+		if ( empty( $tiers ) ) {
+			return 0;
+		}
+		foreach ( $tiers as $max => $cost ) {
+			if ( $grams <= $max ) {
+				return $cost;
+			}
+		}
+		end( $tiers );
+		$last_max  = key( $tiers );
+		$last_cost = current( $tiers );
+		$step      = max( 1, (int) $cfg['extra_step_g'] );
+		return $last_cost + (int) ceil( ( $grams - $last_max ) / $step ) * (int) $cfg['extra_cost'];
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* برنامهٔ نرخ‌ها                                                       */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * تصمیم دربارهٔ روش‌های حمل یک بسته.
+	 *
+	 * @param array $ctx { city, address, weight_g, has_free, pin:[lat,lng]|null (از نشانی ورسکونتو) }
+	 * @param array $cfg تنظیمات.
+	 * @return array { mode: replace|append|keep_free|none, rates: [ [id,label,cost,meta] ] }
+	 *   replace   = فقط همین نرخ‌ها
+	 *   append    = نرخ‌های غیررایگان موجود + این‌ها
+	 *   keep_free = فقط free_shipping موجود
+	 *   none      = هیچ روشی (وزن بیش از سقف)
+	 */
+	public static function plan_rates( $ctx, $cfg ) {
+		$address = self::normalize_fa( $ctx['address'] );
+
+		if ( false !== strpos( $address, 'خانه اصفهان' ) ) {
+			return array(
+				'mode'  => 'replace',
+				'rates' => array( array( self::RATE_HON, 'گسیل رایگان ویژه خانه اصفهان', 0, array() ) ),
+			);
+		}
+
+		$isf = self::is_isfahan_city( $ctx['city'] );
+
+		if ( ! $isf && $ctx['has_free'] ) {
+			return array( 'mode' => 'keep_free', 'rates' => array() );
+		}
+
+		if ( $ctx['weight_g'] > $cfg['max_weight_g'] ) {
+			return array( 'mode' => 'none', 'rates' => array() );
+		}
+
+		$mode   = $ctx['has_free'] ? 'replace' : 'append';
+		$pickup = array( self::RATE_PICKUP, 'دریافت از فروشگاه (ویژه اصفهان)', 0, array() );
+
+		if ( ! $isf ) {
+			return array(
+				'mode'  => $mode,
+				'rates' => array( array( self::RATE_POST, 'گسیل سپارش', self::weight_cost( $ctx['weight_g'], $cfg ), array() ) ),
+			);
+		}
+
+		$pin = self::clean_pin( isset( $ctx['pin'] ) ? $ctx['pin'] : null );
+		$km  = $pin ? self::road_km( $pin, $cfg ) : null;
+
+		// بیرون از محدودهٔ پیک → پست + دریافت حضوری.
+		if ( null !== $km && $km > (float) $cfg['courier_max_km'] ) {
+			$cost = $ctx['has_free'] ? 0 : self::weight_cost( $ctx['weight_g'], $cfg );
+			return array(
+				'mode'  => $mode,
+				'rates' => array(
+					array( self::RATE_POST, 'گسیل پستی (بیرون از محدودهٔ پیک)', $cost, array( 'vpc_km' => round( $km, 1 ) ) ),
+					$pickup,
+				),
+			);
+		}
+
+		if ( $ctx['has_free'] ) {
+			$cost  = 0;
+			$label = 'پیک رایگان ورسکالا';
+		} elseif ( null === $km ) {
+			// نشانی بدون محل روی نقشه (مهمان، نشانی تایپ‌شده یا نشانی قدیمی).
+			$cost  = max( 0.0, (float) $cfg['courier_nopin'] );
+			$label = 'پیک ورسکالا (نشانی بدون محل روی نقشه)';
+		} else {
+			$cost  = self::courier_cost( $km, $cfg );
+			$label = 'پیک ورسکالا (حدود ' . self::fa_digits( number_format( $km, 1 ) ) . ' کیلومتر)';
+		}
+
+		return array(
+			'mode'  => $mode,
+			'rates' => array(
+				array( self::RATE_COURIER, $label, $cost, null === $km ? array() : array( 'vpc_km' => round( $km, 1 ) ) ),
+				$pickup,
+			),
+		);
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* قاعده‌های گسیل ویژه (دستهٔ کالا × شهر)                              */
+	/* ------------------------------------------------------------------ */
+
+	const RATE_RULE         = 'vereskala_rule';
+	const RATE_COURIER_RULE = 'vereskala_courier_rule'; // با پیشوند RATE_COURIER ← زمان گسیل.
+
+	/** «اصفهان، شاهین شهر» یا هر شهر در یک خط ← فهرست شهرها. */
+	public static function parse_cities( $text ) {
+		$out = array();
+		foreach ( preg_split( '/[\r\n,،]+/u', (string) $text ) as $c ) {
+			$c = trim( preg_replace( '/\s+/u', ' ', strip_tags( $c ) ) );
+			if ( '' !== $c ) {
+				$out[] = $c;
+			}
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * پاک‌سازی قاعده‌های فرستاده‌شده از فرم تنظیمات.
+	 *
+	 * @param array $raw [ [id,enabled,label,cats[],cities,cost,match,mode,courier], ... ]
+	 * @return array
+	 */
+	public static function clean_rules( $raw ) {
+		$out  = array();
+		$seen = array();
+		foreach ( (array) $raw as $r ) {
+			if ( ! is_array( $r ) ) {
+				continue;
+			}
+			$label = isset( $r['label'] ) ? trim( strip_tags( (string) $r['label'] ) ) : '';
+			$cats  = array_values( array_unique( array_filter( array_map( 'intval', isset( $r['cats'] ) ? (array) $r['cats'] : array() ) ) ) );
+			if ( '' === $label || ! $cats ) {
+				continue; // قاعدهٔ ناقص ذخیره نمی‌شود.
+			}
+			$id = isset( $r['id'] ) ? preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $r['id'] ) ) : '';
+			if ( '' === $id || isset( $seen[ $id ] ) ) {
+				$id = substr( md5( $label . count( $out ) . microtime() ), 0, 8 );
+			}
+			$seen[ $id ] = true;
+			$cities      = isset( $r['cities'] ) ? $r['cities'] : '';
+			$out[]       = array(
+				'id'      => $id,
+				'enabled' => ! empty( $r['enabled'] ),
+				'label'   => $label,
+				'cats'    => $cats,
+				'cities'  => is_array( $cities ) ? self::parse_cities( implode( "\n", $cities ) ) : self::parse_cities( $cities ),
+				'cost'    => max( 0.0, (float) self::latin_digits( isset( $r['cost'] ) ? $r['cost'] : 0 ) ),
+				'match'   => ( isset( $r['match'] ) && 'any' === $r['match'] ) ? 'any' : 'all',
+				'mode'    => ( isset( $r['mode'] ) && 'only' === $r['mode'] ) ? 'only' : 'add',
+				// «زمان گسیل» برای خریدار؛ پیش‌فرض روشن. فرم همیشه slot=0|1 می‌فرستد؛
+				// قاعده‌های ذخیره‌شدهٔ پیش از ۱.۴.۰ کلید map داشتند و همان معنا را نگه می‌دارند.
+				'slot'    => isset( $r['slot'] ) ? ! empty( $r['slot'] ) : ( isset( $r['map'] ) ? ! empty( $r['map'] ) : true ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * کدام قاعده‌ها برای این سبد و شهر برقرارند؟
+	 *
+	 * @param array $rules قاعده‌های پاک‌شده.
+	 * @param array $ctx   { city, items: [ [cat_id, ...], ... ] (هر کالای حمل‌شدنی، دسته‌ها با والدها), nofree: bool }
+	 * @return array { only: bool, rates: [ [id,label,cost,meta] ] }
+	 *   only = یک قاعدهٔ رایگان یا «فقط همین روش» برقرار است؛ آنگاه rates فقط نرخ‌های همان‌هاست.
+	 *   اولویت: رایگان ← فقط همین روش ← کنار روش‌های دیگر.
+	 */
+	public static function match_rules( $rules, $ctx ) {
+		$items = isset( $ctx['items'] ) ? (array) $ctx['items'] : array();
+		$city  = self::normalize_fa( isset( $ctx['city'] ) ? $ctx['city'] : '' );
+		$add   = array();
+		$only  = array();
+		$free  = array();
+		if ( ! $items ) {
+			return array( 'only' => false, 'rates' => array() );
+		}
+		foreach ( (array) $rules as $r ) {
+			if ( empty( $r['enabled'] ) || empty( $r['cats'] ) ) {
+				continue;
+			}
+			if ( ! empty( $r['cities'] ) ) {
+				$ok = false;
+				foreach ( $r['cities'] as $c ) {
+					if ( self::normalize_fa( $c ) === $city ) {
+						$ok = true;
+						break;
+					}
+				}
+				if ( ! $ok ) {
+					continue;
+				}
+			}
+			$hits = 0;
+			foreach ( $items as $cats ) {
+				if ( array_intersect( array_map( 'intval', (array) $cats ), $r['cats'] ) ) {
+					$hits++;
+				}
+			}
+			if ( 0 === $hits || ( 'any' !== $r['match'] && $hits < count( $items ) ) ) {
+				continue;
+			}
+			$cost = (float) $r['cost'];
+			// درگاه بدون ارسال رایگان: قاعدهٔ رایگان هم کنار می‌رود (مانند free_shipping).
+			if ( $cost <= 0 && ! empty( $ctx['nofree'] ) ) {
+				continue;
+			}
+			// زمان گسیل فقط در اصفهان (پیک ورسکالا فقط آنجا کار می‌کند).
+			$slot = ! empty( $r['slot'] ) && self::ISFAHAN === $city;
+			$rate = array( ( $slot ? self::RATE_COURIER_RULE : self::RATE_RULE ) . '_' . $r['id'], $r['label'], $cost, array() );
+			if ( $cost <= 0 ) {
+				$free[] = $rate; // گسیل رایگان: گزینه‌های دیگر نمایش داده نمی‌شوند.
+			} elseif ( 'only' === $r['mode'] ) {
+				$only[] = $rate;
+			} else {
+				$add[] = $rate;
+			}
+		}
+		if ( $free ) {
+			return array( 'only' => true, 'rates' => $free );
+		}
+		return $only ? array( 'only' => true, 'rates' => $only ) : array( 'only' => false, 'rates' => $add );
+	}
+
+	/** نرخ پیکِ قاعده (با زمان گسیل)؟ محدودیت کیلومتر پیک عادی بر آن نیست؛ محدوده را شهرهای قاعده تعیین می‌کنند. */
+	public static function is_rule_courier( $rate_id ) {
+		return 0 === strpos( (string) $rate_id, self::RATE_COURIER_RULE . '_' );
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* زمان گسیل                                                           */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * «10-14» در هر خط ← [[10,14], ...].
+	 *
+	 * @param string $text متن.
+	 * @return array
+	 */
+	public static function parse_slots( $text ) {
+		$slots = array();
+		foreach ( preg_split( '/[\r\n,]+/', self::latin_digits( (string) $text ) ) as $line ) {
+			if ( preg_match( '/^\s*(\d{1,2})\s*[-–تا ]+\s*(\d{1,2})\s*$/u', $line, $m ) ) {
+				$a = (int) $m[1];
+				$b = (int) $m[2];
+				if ( $a >= 0 && $b <= 24 && $a < $b ) {
+					$slots[] = array( $a, $b );
+				}
+			}
+		}
+		return $slots;
+	}
+
+	/**
+	 * فهرست بازه‌های قابل انتخاب.
+	 *
+	 * @param DateTimeImmutable $now          اکنون در منطقهٔ زمانی سایت.
+	 * @param int               $days         تعداد روز کاری.
+	 * @param array             $slots        [[10,14], ...].
+	 * @param int[]             $closed       روزهای تعطیل (۰=یکشنبه … ۵=جمعه، ۶=شنبه).
+	 * @param int               $lead_minutes کمینهٔ فاصله تا شروع بازه.
+	 * @return array [ [value,label] ]
+	 */
+	public static function build_slots( DateTimeImmutable $now, $days, $slots, $closed, $lead_minutes ) {
+		$out    = array();
+		$closed = array_map( 'intval', (array) $closed );
+		$found  = 0;
+		$limit  = $now->modify( '+' . max( 0, (int) $lead_minutes ) . ' minutes' );
+
+		for ( $i = 0; $i < 21 && $found < $days; $i++ ) {
+			$day = $now->setTime( 0, 0 )->modify( "+$i day" );
+			if ( in_array( (int) $day->format( 'w' ), $closed, true ) ) {
+				continue;
+			}
+			$any = false;
+			foreach ( $slots as $s ) {
+				$start = $day->setTime( $s[0], 0 );
+				if ( $start < $limit ) {
+					continue;
+				}
+				$any   = true;
+				$out[] = array(
+					$day->format( 'Y-m-d' ) . '|' . $s[0] . '-' . $s[1],
+					self::day_label( $day, $now ) . ' — ساعت ' . self::fa_digits( $s[0] ) . ' تا ' . self::fa_digits( $s[1] ),
+				);
+			}
+			if ( $any ) {
+				$found++;
+			}
+		}
+		return $out;
+	}
+
+	public static function slot_label( $value, $slots_list ) {
+		foreach ( $slots_list as $s ) {
+			if ( $s[0] === $value ) {
+				return $s[1];
+			}
+		}
+		return '';
+	}
+
+	public static function day_label( DateTimeImmutable $day, DateTimeImmutable $now ) {
+		$names = array( 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه' );
+		$months = array( '', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند' );
+		list( , $jm, $jd ) = self::g2j( (int) $day->format( 'Y' ), (int) $day->format( 'n' ), (int) $day->format( 'j' ) );
+
+		$prefix = '';
+		$diff   = (int) $now->setTime( 0, 0 )->diff( $day )->format( '%r%a' );
+		if ( 0 === $diff ) {
+			$prefix = 'امروز ';
+		} elseif ( 1 === $diff ) {
+			$prefix = 'فردا ';
+		}
+		return $prefix . $names[ (int) $day->format( 'w' ) ] . ' ' . self::fa_digits( $jd ) . ' ' . $months[ $jm ];
+	}
+
+	/** میلادی ← خورشیدی. */
+	public static function g2j( $gy, $gm, $gd ) {
+		$g_d_m = array( 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 );
+		$gy2   = ( $gm > 2 ) ? ( $gy + 1 ) : $gy;
+		$days  = 355666 + ( 365 * $gy ) + intdiv( $gy2 + 3, 4 ) - intdiv( $gy2 + 99, 100 ) + intdiv( $gy2 + 399, 400 ) + $gd + $g_d_m[ $gm - 1 ];
+		$jy    = -1595 + ( 33 * intdiv( $days, 12053 ) );
+		$days %= 12053;
+		$jy   += 4 * intdiv( $days, 1461 );
+		$days %= 1461;
+		if ( $days > 365 ) {
+			$jy  += intdiv( $days - 1, 365 );
+			$days = ( $days - 1 ) % 365;
+		}
+		if ( $days < 186 ) {
+			$jm = 1 + intdiv( $days, 31 );
+			$jd = 1 + ( $days % 31 );
+		} else {
+			$jm = 7 + intdiv( $days - 186, 30 );
+			$jd = 1 + ( ( $days - 186 ) % 30 );
+		}
+		return array( $jy, $jm, $jd );
+	}
+}
