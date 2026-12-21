@@ -243,6 +243,7 @@ final class VPC_Settings {
 				<div class="vpc-hero__text">
 					<h1>تسویه‌حساب ورسکالا <span class="vpc-ver">نسخهٔ <?php echo esc_html( VPC_Core::fa_digits( VPC_VERSION ) ); ?></span></h1>
 					<p>هزینهٔ حمل، پیک اصفهان، شیوه‌های گسیل ویژه و چیدمان برگهٔ تسویه‌حساب.</p>
+					<p>برگهٔ «شیوه گسیل»: <code dir="ltr">[vereskala_shipping]</code> همهٔ نرخ‌ها را از همین تنظیمات نشان می‌دهد؛ با ذخیره، کش آن برگه پاک می‌شود.</p>
 				</div>
 				<div class="vpc-hero__stats">
 					<span><b><?php echo esc_html( VPC_Core::fa_digits( $n_rules ) ); ?></b> قاعدهٔ فعال</span>

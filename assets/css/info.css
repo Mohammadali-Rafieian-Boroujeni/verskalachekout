@@ -1,0 +1,48 @@
+/* [vereskala_shipping] — هم‌شیوه با برگهٔ باشگاه مشتریان */
+.vps{--g:#42D968;--gd:#1f9e45;--r:#FB3C41;--ink:#1d2a22;--mut:#5c6b62;--bg:#f4fbf6;--line:#e3ece6;direction:rtl;text-align:right;color:var(--ink);line-height:1.9;display:grid;gap:18px}
+.vps *{box-sizing:border-box}
+.vps h2,.vps h3,.vps h4{color:var(--ink);line-height:1.5;margin:0}
+.vps h2{font-size:clamp(21px,3vw,28px);font-weight:800;margin:18px 0 10px}
+.vps h3{font-size:19px;font-weight:800}
+.vps h4{font-size:16px;font-weight:700;margin-bottom:4px}
+.vps p{margin:0 0 .6em}
+.vps a{color:var(--gd);font-weight:700}
+.vps-muted{color:var(--mut);font-size:14px}
+
+.vps-free{display:flex;gap:16px;align-items:flex-start;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,#eafbef,#fff 70%);border:2px solid var(--g)}
+.vps-free__icon{font-size:36px;line-height:1}
+.vps-free ul{margin:6px 0 4px;padding:0 18px 0 0}
+.vps-free li{margin-bottom:4px}
+
+.vps-card{border:1px solid var(--line);border-radius:22px;padding:22px;background:#fff}
+.vps-card header{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.vps-card header p{margin:0;color:var(--mut);font-size:14px}
+.vps-ic{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:14px;background:var(--bg);font-size:26px}
+
+.vps-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.vps-facts div{background:var(--bg);border-radius:14px;padding:12px 14px;text-align:center}
+.vps-facts b{display:block;font-size:18px;color:var(--gd)}
+.vps-facts span{font-size:13px;color:var(--mut)}
+
+.vps-tw{overflow-x:auto;margin-bottom:10px}
+.vps-table{width:100%;border-collapse:collapse;font-size:15px;min-width:300px}
+.vps-table caption{caption-side:top;text-align:right;font-size:13px;color:var(--mut);padding-bottom:6px}
+.vps-table th,.vps-table td{border-bottom:1px solid #e6eee9;padding:10px 12px;text-align:right}
+.vps-table th{background:var(--bg);font-weight:800}
+.vps-table td:last-child,.vps-table th:last-child{text-align:left;white-space:nowrap}
+
+.vps-list{margin:0;padding:0 18px 0 0}
+.vps-list li{margin-bottom:6px}
+
+.vps-slots{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--bg)}
+.vps-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.vps-chips span{padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--g);color:var(--gd);font-weight:700;font-size:14px}
+
+.vps-faq details{border:1px solid var(--line);border-radius:14px;padding:4px 18px;margin-bottom:10px;background:#fff}
+.vps-faq summary{cursor:pointer;font-weight:700;padding:10px 0;list-style:none}
+.vps-faq summary::-webkit-details-marker{display:none}
+.vps-faq summary::after{content:"+";float:left;color:var(--gd);font-weight:800}
+.vps-faq details[open] summary::after{content:"−"}
+.vps-faq details p{color:var(--mut)}
+
+@media (min-width:900px){.vps-isf,.vps-post{height:100%}}

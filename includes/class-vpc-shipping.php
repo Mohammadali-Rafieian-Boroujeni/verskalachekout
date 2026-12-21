@@ -268,7 +268,7 @@ final class VPC_Shipping {
 				new DateTimeImmutable( 'now', wp_timezone() ),
 				max( 1, (int) VPC_Settings::get( 'vpc_slot_days' ) ),
 				VPC_Core::parse_slots( VPC_Settings::get( 'vpc_slots' ) ),
-				(array) VPC_Settings::get( 'vpc_closed_days' ),
+				VPC_Core::clean_closed_days( VPC_Settings::get( 'vpc_closed_days' ) ),
 				(int) VPC_Core::latin_digits( VPC_Settings::get( 'vpc_slot_lead_min' ) )
 			);
 		}

@@ -182,7 +182,7 @@ check( 'city triggers totals update', strpos( $ui, "'update_totals_on_change'" )
 check( 'gateway in list blocks free', VPC_Core::gateway_blocks_free( 'cod', array( 'cod', 'bacs' ) ), true );
 check( 'gateway not in list keeps free', VPC_Core::gateway_blocks_free( 'zarinpal', array( 'cod' ) ), false );
 check( 'empty gateway keeps free', VPC_Core::gateway_blocks_free( '', array( 'cod' ) ), false );
-check( 'TorobPay in list blocks free (1.6.0)', VPC_Core::gateway_blocks_free( 'WC_Gateway_TorobPay', array( 'WC_Gateway_TorobPay' ) ), true );
+check( 'TorobPay in list blocks free (1.7.0)', VPC_Core::gateway_blocks_free( 'WC_Gateway_TorobPay', array( 'WC_Gateway_TorobPay' ) ), true );
 check( 'TorobPay not in list keeps free', VPC_Core::gateway_blocks_free( 'WC_Gateway_TorobPay', array( 'cod' ) ), false );
 check( 'TorobPay kept in saved list; blanks and duplicates dropped', VPC_Core::clean_nofree_list( array( 'cod', 'WC_Gateway_TorobPay', 'cod', '' ) ), array( 'cod', 'WC_Gateway_TorobPay' ) );
 $nf_ship = file_get_contents( $root . '/includes/class-vpc-shipping.php' );
@@ -284,6 +284,62 @@ check( 'form posts the save flag the handler expects', strpos( $set, 'name="vpc_
 check( 'nonce field name matches check', strpos( $set, "wp_nonce_field( 'vpc_settings_save', 'vpc_nonce' )" ) !== false, true );
 check( 'same field list used for output and save', substr_count( $set, 'self::fields( array(), self::SECTION )' ), 2 );
 check( 'shipping cache flushed after save', strpos( $set, 'self::flush();' ) !== false, true );
+
+/* --- ۱.۶.۰: برگهٔ «شیوه گسیل» پویا --- */
+$live = $cfg;
+$live['tiers'] = VPC_Core::parse_tiers( "500=179000\n800=199000\n1000=209000\n1500=235000\n2000=250000\n4000=289000" );
+$pt = VPC_Core::post_table( $live );
+check( 'post table: one row per tier', count( $pt['rows'] ), 6 );
+check( 'post table: first row', $pt['rows'][0], array( 'تا ۵۰۰ گرم', '۱۷۹٬۰۰۰ تومان' ) );
+check( 'post table: middle row', $pt['rows'][3], array( 'بیش از ۱ کیلو تا ۱٫۵ کیلو', '۲۳۵٬۰۰۰ تومان' ) );
+check( 'post table: extra step text', $pt['extra'], 'بیش از ۴ کیلو: به ازای هر ۳۰۰ گرم بیشتر، ۵۰٬۰۰۰ تومان افزوده می‌شود' );
+check( 'post table: max weight', $pt['max'], '۱۰ کیلو' );
+// هر ردیف جدول همان چیزی است که weight_cost برای بالاترین وزنِ آن ردیف می‌گیرد.
+$i = 0;
+foreach ( $live['tiers'] as $max => $cost ) {
+	check( "post table row $i = weight_cost($max)", $pt['rows'][ $i ][1], VPC_Core::money( VPC_Core::weight_cost( $max, $live ) ) );
+	$i++;
+}
+check( 'money: Persian digits + Persian separator', VPC_Core::money( 42500 ), '۴۲٬۵۰۰ تومان' );
+check( 'weight label grams', VPC_Core::weight_label( 300 ), '۳۰۰ گرم' );
+check( 'weight label kilos', VPC_Core::weight_label( 2000 ), '۲ کیلو' );
+$live['courier_base']   = 42500;
+$live['courier_per_km'] = 7500;
+$ex = VPC_Core::courier_examples( $live );
+check( 'courier examples end at max km', end( $ex )[0], 25 );
+check( 'courier examples use courier_cost', $ex[0], array( 2, VPC_Core::courier_cost( 2, $live ) ) );
+check( 'courier example 10 km = 42500 + 10*7500, rounded up to 1000', $ex[2][1], 118000.0 );
+check( 'courier examples skip km beyond range', count( VPC_Core::courier_examples( array( 'courier_max_km' => 6 ) + $live ) ), 3 );
+check( 'free threshold: lowest enabled min', VPC_Core::free_threshold( array(
+	array( 'enabled' => true, 'requires' => 'min_amount', 'min' => '5500000' ),
+	array( 'enabled' => false, 'requires' => 'min_amount', 'min' => '1000' ),
+	array( 'enabled' => true, 'requires' => 'coupon', 'min' => '2000' ),
+	array( 'enabled' => true, 'requires' => 'either', 'min' => '۷۰۰۰۰۰۰' ),
+) ), 5500000.0 );
+check( 'free threshold: none', VPC_Core::free_threshold( array() ), 0.0 );
+// باگ پنهان: [""] از فهرست خالی intval می‌شد ← ۰ = یکشنبه تعطیل.
+check( 'empty closed-days list closes nothing', VPC_Core::clean_closed_days( array( '' ) ), array() );
+check( 'closed days keep real days', VPC_Core::clean_closed_days( array( '5', '', '۵', 'x', '9' ) ), array( 5 ) );
+check( 'day names', VPC_Core::day_names( array( 5, 0 ) ), array( 'جمعه', 'یکشنبه' ) );
+$info = file_get_contents( $root . '/includes/class-vpc-info.php' );
+$main = file_get_contents( $root . '/vereskala-checkout.php' );
+check( 'slots() reads cleaned closed days', strpos( $ship, 'VPC_Core::clean_closed_days( VPC_Settings::get( \'vpc_closed_days\' ) )' ) !== false, true );
+check( 'shortcode registered', strpos( $info, "add_shortcode( self::SHORTCODE" ) !== false && strpos( $info, "const SHORTCODE = 'vereskala_shipping';" ) !== false, true );
+check( 'info class loaded and initialised', strpos( $main, "class-vpc-info.php" ) !== false && strpos( $main, 'VPC_Info::init();' ) !== false, true );
+check( 'page reads the same cfg as the rates', strpos( $info, '$cfg = VPC_Settings::cfg();' ) !== false && strpos( $info, 'VPC_Core::post_table( $cfg )' ) !== false && strpos( $info, 'VPC_Core::courier_examples( $cfg )' ) !== false, true );
+check( 'free threshold read from WooCommerce free_shipping', strpos( $info, "'free_shipping' !== \$m->id" ) !== false, true );
+check( 'club free shipping read from Vereskonto tiers', strpos( $info, "\$tiers->perk( \$slug, 'free_shipping' )" ) !== false, true );
+check( 'club lookup guarded (works without Vereskonto)', strpos( $info, "class_exists( 'VKL_Loyalty_Tiers' )" ) !== false && strpos( $info, 'catch ( Throwable $e )' ) !== false, true );
+check( 'no hard-coded toman amounts in page code', preg_match( '/\b\d{4,}\b/', preg_replace( '/0\.\d+|\d{4}-\d|LIMIT 50/', '', $info ) ), 0 );
+foreach ( array( 'vpc_courier_base', 'woocommerce_free_shipping_8_settings', 'vkl_loyalty_tier_perks', 'vpc_ship_rules' ) as $opt ) {
+	check( "option $opt purges pages", (bool) preg_match( '/^(vpc_|woocommerce_free_shipping_\d+_settings$|vkl_loyalty_)/', $opt ), true );
+}
+check( 'unrelated option does not purge', (bool) preg_match( '/^(vpc_|woocommerce_free_shipping_\d+_settings$|vkl_loyalty_)/', 'blogname' ), false );
+check( 'purge pattern in code matches test', strpos( $info, "'/^(vpc_|woocommerce_free_shipping_\\d+_settings$|vkl_loyalty_)/'" ) !== false, true );
+check( 'purge runs once at shutdown via LiteSpeed', strpos( $info, "add_action( 'shutdown', array( __CLASS__, 'purge' ) )" ) !== false && strpos( $info, "do_action( 'litespeed_purge_post', \$id )" ) !== false, true );
+check( 'club page purged too', strpos( $info, "'vereskonto_club'" ) !== false, true );
+check( 'FAQ schema built from the same answers', strpos( $info, "'FAQPage'" ) !== false && strpos( $info, '$q = self::faq( $d );' ) !== false, true );
+check( 'shortcode output escaped', substr_count( $info, 'esc_html(' ) >= 25, true );
 
 echo "passed: $pass, failed: $fail\n";
 exit( $fail ? 1 : 0 );

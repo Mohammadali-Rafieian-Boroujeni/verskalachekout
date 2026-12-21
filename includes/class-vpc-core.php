@@ -481,4 +481,124 @@ final class VPC_Core {
 		}
 		return array( $jy, $jm, $jd );
 	}
+
+	/* ------------------------------------------------------------------ */
+	/* برگهٔ «شیوه گسیل» (۱.۶.۰) — نمایش همان تنظیماتی که نرخ را می‌سازند   */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * روزهای تعطیل پاک‌شده. فهرست چندگزینه‌ای خالی ممکن است [""] ذخیره شود و
+	 * intval('') = 0 یعنی «یکشنبه»؛ پس رشتهٔ خالی و نارقم کنار می‌رود.
+	 *
+	 * @param mixed $closed مقدار ذخیره‌شده.
+	 * @return int[]
+	 */
+	public static function clean_closed_days( $closed ) {
+		$out = array();
+		foreach ( (array) $closed as $d ) {
+			$d = trim( self::latin_digits( (string) $d ) );
+			if ( '' !== $d && ctype_digit( $d ) && (int) $d <= 6 ) {
+				$out[] = (int) $d;
+			}
+		}
+		$out = array_values( array_unique( $out ) );
+		sort( $out );
+		return $out;
+	}
+
+	/** نام روزهای هفته (۰=یکشنبه … ۶=شنبه). */
+	public static function day_names( $days ) {
+		$names = array( 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه' );
+		$out   = array();
+		foreach ( (array) $days as $d ) {
+			if ( isset( $names[ (int) $d ] ) ) {
+				$out[] = $names[ (int) $d ];
+			}
+		}
+		return $out;
+	}
+
+	/** «۴۲٬۵۰۰ تومان» */
+	public static function money( $amount ) {
+		return self::fa_digits( number_format( (float) $amount, 0, '.', '٬' ) ) . ' تومان';
+	}
+
+	/** ۵۰۰ ← «۵۰۰ گرم»، ۱۵۰۰ ← «۱٫۵ کیلو» */
+	public static function weight_label( $grams ) {
+		$grams = (int) round( (float) $grams );
+		if ( $grams >= 1000 ) {
+			$kg = rtrim( rtrim( number_format( $grams / 1000, 1, '.', '' ), '0' ), '.' );
+			return self::fa_digits( str_replace( '.', '٫', $kg ) ) . ' کیلو';
+		}
+		return self::fa_digits( $grams ) . ' گرم';
+	}
+
+	/**
+	 * جدول نرخ پستی از همان پله‌هایی که weight_cost می‌خواند.
+	 *
+	 * @param array $cfg تنظیمات.
+	 * @return array { rows: [ [برچسب وزن، هزینه] ], extra: string, max: string }
+	 */
+	public static function post_table( $cfg ) {
+		$rows = array();
+		$prev = 0;
+		foreach ( (array) $cfg['tiers'] as $max => $cost ) {
+			if ( $prev >= $cfg['max_weight_g'] ) {
+				break;
+			}
+			$label  = $prev > 0 ? 'بیش از ' . self::weight_label( $prev ) . ' تا ' . self::weight_label( $max ) : 'تا ' . self::weight_label( $max );
+			$rows[] = array( $label, self::money( $cost ) );
+			$prev   = $max;
+		}
+		$extra = '';
+		if ( $rows && $prev < $cfg['max_weight_g'] && (float) $cfg['extra_cost'] > 0 ) {
+			$extra = 'بیش از ' . self::weight_label( $prev ) . ': به ازای هر ' . self::weight_label( max( 1, (int) $cfg['extra_step_g'] ) ) . ' بیشتر، ' . self::money( $cfg['extra_cost'] ) . ' افزوده می‌شود';
+		}
+		return array(
+			'rows'  => $rows,
+			'extra' => $extra,
+			'max'   => self::weight_label( $cfg['max_weight_g'] ),
+		);
+	}
+
+	/**
+	 * نمونهٔ هزینهٔ پیک برای چند فاصلهٔ جاده‌ای — با همان courier_cost که نرخ را می‌سازد.
+	 *
+	 * @param array $cfg تنظیمات.
+	 * @param int[] $kms فاصله‌های نمونه (کیلومتر جاده‌ای).
+	 * @return array [ [km, cost] ]
+	 */
+	public static function courier_examples( $cfg, $kms = array( 2, 5, 10, 15, 20 ) ) {
+		$max = (float) $cfg['courier_max_km'];
+		$out = array();
+		foreach ( $kms as $km ) {
+			if ( $km < $max ) {
+				$out[] = array( (int) $km, self::courier_cost( $km, $cfg ) );
+			}
+		}
+		if ( $max >= 1 ) {
+			$out[] = array( (int) floor( $max ), self::courier_cost( floor( $max ), $cfg ) );
+		}
+		return $out;
+	}
+
+	/**
+	 * کمترین مرز گسیل رایگان از روش‌های «حمل و نقل رایگان» ووکامرس.
+	 *
+	 * @param array $methods [ [enabled:bool, requires:string, min:mixed] ]
+	 * @return float ۰ = مرزی تعریف نشده است.
+	 */
+	public static function free_threshold( $methods ) {
+		$min = 0.0;
+		foreach ( (array) $methods as $m ) {
+			if ( empty( $m['enabled'] ) || ! in_array( (string) $m['requires'], array( 'min_amount', 'either', 'both' ), true ) ) {
+				continue;
+			}
+			$v = (float) self::latin_digits( (string) $m['min'] );
+			if ( $v > 0 && ( 0.0 === $min || $v < $min ) ) {
+				$min = $v;
+			}
+		}
+		return $min;
+	}
 }
