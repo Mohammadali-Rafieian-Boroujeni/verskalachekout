@@ -37,20 +37,27 @@
 		$box.prop('hidden', !courierChosen());
 	}
 
+	/* درگاه‌های بدون ارسال رایگان: با تغییر درگاه، هزینهٔ ارسال دوباره حساب شود. */
+	function watchGateway() {
+		if (!VPC.nofree || !VPC.nofree.length) { return; }
+		function current() { return $('input[name="payment_method"]:checked').val(); }
+		function blocked(gw) { return VPC.nofree.indexOf(gw) !== -1; }
+
+		var lastGw = current();
+		$(document.body).on('change', 'input[name="payment_method"]', function () {
+			var gw = $(this).val();
+			/* فقط وقتی وضعیت ارسال رایگان عوض می‌شود؛ جابه‌جایی میان دو درگاه هم‌وضعیت درخواست اضافه نمی‌سازد. */
+			var changed = blocked(gw) !== blocked(lastGw);
+			lastGw = gw;
+			if (changed) { $(document.body).trigger('update_checkout'); }
+		});
+	}
+
 	$(function () {
+		watchGateway(); // به بلوک زمان گسیل وابسته نیست.
+
 		$box = $('#vpc-isf');
 		if (!$box.length) { return; }
-
-		/* درگاه‌های بدون ارسال رایگان: با تغییر درگاه، هزینهٔ ارسال دوباره حساب شود. */
-		if (VPC.nofree && VPC.nofree.length) {
-			var lastGw = $('input[name="payment_method"]:checked').val();
-			$(document.body).on('change', 'input[name="payment_method"]', function () {
-				var gw = $(this).val();
-				var affects = VPC.nofree.indexOf(gw) !== -1 || VPC.nofree.indexOf(lastGw) !== -1;
-				lastGw = gw;
-				if (affects) { $(document.body).trigger('update_checkout'); }
-			});
-		}
 
 		/* خطای «زمان گسیل را برگزینید» → پرش به بلوک زمان. */
 		$(document.body).on('checkout_error', function () {

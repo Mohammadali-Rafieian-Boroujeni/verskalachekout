@@ -50,21 +50,12 @@ final class VPC_Core {
 	/* درگاه‌های بدون ارسال رایگان                                          */
 	/* ------------------------------------------------------------------ */
 
-	/**
-	 * درگاه ترب‌پی هرگز نباید از ارسال رایگان کنار گذاشته شود: بند ۱.۲ قرارداد ترب‌پی
-	 * می‌گوید هزینهٔ ارسال خریدار ترب‌پی باید دقیقاً برابر خریدار درگاه نقدی باشد.
-	 */
-	public static function is_torobpay_gateway( $id ) {
-		$id = strtolower( trim( (string) $id ) );
-		return in_array( $id, array( 'wc_gateway_torobpay', 'torobpay' ), true ) || false !== strpos( $id, 'torobpay' );
-	}
-
-	/** فهرست تنظیم‌شده، بدون ترب‌پی. */
+	/** فهرست تنظیم‌شده، بدون شناسهٔ خالی و تکراری. هر درگاهی (از جمله ترب‌پی) پذیرفته می‌شود. */
 	public static function clean_nofree_list( $ids ) {
 		$out = array();
 		foreach ( (array) $ids as $id ) {
 			$id = trim( (string) $id );
-			if ( '' !== $id && ! self::is_torobpay_gateway( $id ) ) {
+			if ( '' !== $id ) {
 				$out[] = $id;
 			}
 		}
@@ -74,7 +65,7 @@ final class VPC_Core {
 	/** آیا درگاه انتخاب‌شده ارسال رایگان را از بین می‌برد؟ */
 	public static function gateway_blocks_free( $gateway, $nofree_ids ) {
 		$gateway = (string) $gateway;
-		if ( '' === $gateway || self::is_torobpay_gateway( $gateway ) ) {
+		if ( '' === $gateway ) {
 			return false;
 		}
 		return in_array( $gateway, self::clean_nofree_list( $nofree_ids ), true );

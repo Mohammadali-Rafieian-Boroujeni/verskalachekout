@@ -146,7 +146,7 @@ $core = file_get_contents( $root . '/includes/class-vpc-core.php' );
 $ui   = file_get_contents( $root . '/includes/class-vpc-checkout.php' );
 $js   = file_get_contents( $root . '/assets/js/checkout.js' );
 
-// ترب‌پی ۱.۲: درگاه فقط از راه gateway_blocks_free (که ترب‌پی را همیشه کنار می‌گذارد) بر حمل اثر دارد.
+// درگاه فقط از راه gateway_blocks_free بر حمل اثر دارد.
 check( 'payment method read only once in shipping', preg_match_all( '/payment_method/', $ship ), 1 );
 check( 'that read goes through gateway_blocks_free', (bool) preg_match( "/get\\( 'chosen_payment_method' \\) : '';\\s*return VPC_Core::gateway_blocks_free\\(/", $ship ), true );
 check( 'core plan_rates itself ignores payment method', preg_match( '/payment_method/', $core ), 0 );
@@ -182,16 +182,17 @@ check( 'city triggers totals update', strpos( $ui, "'update_totals_on_change'" )
 check( 'gateway in list blocks free', VPC_Core::gateway_blocks_free( 'cod', array( 'cod', 'bacs' ) ), true );
 check( 'gateway not in list keeps free', VPC_Core::gateway_blocks_free( 'zarinpal', array( 'cod' ) ), false );
 check( 'empty gateway keeps free', VPC_Core::gateway_blocks_free( '', array( 'cod' ) ), false );
-check( 'TorobPay never blocks free (WC_Gateway_TorobPay)', VPC_Core::gateway_blocks_free( 'WC_Gateway_TorobPay', array( 'WC_Gateway_TorobPay' ) ), false );
-check( 'TorobPay never blocks free (torobpay, any case)', VPC_Core::gateway_blocks_free( 'TorobPay', array( 'TorobPay', 'torobpay' ) ), false );
-check( 'TorobPay stripped from saved list', VPC_Core::clean_nofree_list( array( 'cod', 'WC_Gateway_TorobPay', 'torobpay', 'cod', '' ) ), array( 'cod' ) );
+check( 'TorobPay in list blocks free (1.6.0)', VPC_Core::gateway_blocks_free( 'WC_Gateway_TorobPay', array( 'WC_Gateway_TorobPay' ) ), true );
+check( 'TorobPay not in list keeps free', VPC_Core::gateway_blocks_free( 'WC_Gateway_TorobPay', array( 'cod' ) ), false );
+check( 'TorobPay kept in saved list; blanks and duplicates dropped', VPC_Core::clean_nofree_list( array( 'cod', 'WC_Gateway_TorobPay', 'cod', '' ) ), array( 'cod', 'WC_Gateway_TorobPay' ) );
 $nf_ship = file_get_contents( $root . '/includes/class-vpc-shipping.php' );
 $nf_set  = file_get_contents( $root . '/includes/class-vpc-settings.php' );
 $nf_ui   = file_get_contents( $root . '/includes/class-vpc-checkout.php' );
 check( 'nofree flag in package hash', strpos( $nf_ship, "\$p['vpc_nofree']" ) !== false, true );
 check( 'nofree drops free_shipping rates', strpos( $nf_ship, "if ( \$has_free && ! empty( \$package['vpc_nofree'] ) )" ) !== false, true );
-check( 'nofree list read through TorobPay filter', strpos( $nf_set, 'VPC_Core::clean_nofree_list(' ) !== false, true );
-check( 'settings options skip TorobPay', strpos( $nf_set, 'VPC_Core::is_torobpay_gateway( $id )' ) !== false, true );
+check( 'nofree list read through clean_nofree_list', strpos( $nf_set, 'VPC_Core::clean_nofree_list(' ) !== false, true );
+check( 'no TorobPay special case left in code', stripos( $nf_set . $nf_ship . $core, 'is_torobpay' ), false );
+check( 'gateway watcher does not depend on slot block', strpos( $js, 'watchGateway();' ) < strpos( $js, "\$box = $('#vpc-isf');" ), true );
 check( 'customer sees note under excluded gateway', strpos( $nf_ui, "'woocommerce_gateway_description'" ) !== false, true );
 check( 'JS recalculates on gateway change', strpos( $js, "input[name=\"payment_method\"]" ) !== false && strpos( $js, 'VPC.nofree' ) !== false, true );
 

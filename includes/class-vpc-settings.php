@@ -85,7 +85,7 @@ final class VPC_Settings {
 	 * (Settings UI) نمایش داده شود که دکمهٔ ذخیرهٔ کلاسیک را پنهان یا بی‌اثر می‌کند.
 	 * برای همین فرم و ذخیره را خودمان انجام می‌دهیم و به آن زبانه وابسته نیستیم.
 	 */
-	/** شناسهٔ درگاه‌هایی که ارسال رایگان ندارند (ترب‌پی همیشه حذف). */
+	/** شناسهٔ درگاه‌هایی که ارسال رایگان ندارند. */
 	public static function nofree_gateways() {
 		return VPC_Core::clean_nofree_list( (array) self::get( 'vpc_nofree_gateways' ) );
 	}
@@ -101,14 +101,11 @@ final class VPC_Settings {
 		return $rules;
 	}
 
-	/** گزینه‌های فهرست درگاه‌ها برای تنظیمات، بدون ترب‌پی. */
+	/** گزینه‌های فهرست درگاه‌ها برای تنظیمات. */
 	private static function gateway_options() {
 		$opts = array();
 		if ( function_exists( 'WC' ) && WC()->payment_gateways() ) {
 			foreach ( WC()->payment_gateways()->payment_gateways() as $id => $gw ) {
-				if ( VPC_Core::is_torobpay_gateway( $id ) ) {
-					continue;
-				}
 				$title       = method_exists( $gw, 'get_method_title' ) && $gw->get_method_title() ? $gw->get_method_title() : $id;
 				$state       = ( isset( $gw->enabled ) && 'yes' === $gw->enabled ) ? '' : ' (غیرفعال)';
 				$opts[ $id ] = wp_strip_all_tags( $title ) . ' — ' . $id . $state;
@@ -473,7 +470,7 @@ final class VPC_Settings {
 			$num( 'vpc_slot_lead_min', 'کمینهٔ فاصله تا شروع بازه (دقیقه)', 'بازه‌ای که کمتر از این تا شروعش مانده، بسته می‌شود.' ),
 			array( 'type' => 'sectionend', 'id' => 'vpc_slots_s' ),
 
-			array( 'type' => 'title', 'vpc_tab' => 'gateways', 'id' => 'vpc_nofree', 'title' => 'درگاه‌های بدون ارسال رایگان', 'desc' => 'اگر خریدار یکی از این درگاه‌ها را برگزیند، ارسال رایگان (حمل رایگان ووکامرس و پیک رایگان) برایش اعمال نمی‌شود و هزینهٔ عادی ارسال نمایش داده می‌شود. «خانه اصفهان» همچنان رایگان می‌ماند. درگاه ترب‌پی در این فهرست نیست و نمی‌تواند باشد: بند ۱.۲ قرارداد ترب‌پی هزینهٔ ارسال یکسان با درگاه نقدی را الزامی کرده است.' ),
+			array( 'type' => 'title', 'vpc_tab' => 'gateways', 'id' => 'vpc_nofree', 'title' => 'درگاه‌های بدون ارسال رایگان', 'desc' => 'اگر خریدار یکی از این درگاه‌ها را برگزیند، ارسال رایگان (حمل رایگان ووکامرس و پیک رایگان) برایش اعمال نمی‌شود و هزینهٔ عادی ارسال نمایش داده می‌شود. «خانه اصفهان» همچنان رایگان می‌ماند. ترب‌پی هم قابل انتخاب است؛ پیش از افزودن آن بند ۱.۲ قرارداد ترب‌پی (هزینهٔ ارسال یکسان با درگاه نقدی) را بررسی کنید.' ),
 			array(
 				'id'      => 'vpc_nofree_gateways',
 				'title'   => 'درگاه‌ها',
