@@ -269,7 +269,7 @@ final class VPC_Info {
 			$a = '';
 			if ( $d['free'] > 0 ) {
 				$a = sprintf( 'برای همهٔ خریداران، سپارش‌های از %s به بالا ارسال رایگان دارند', VPC_Core::money( $d['free'] ) );
-				$a .= $d['nofree'] ? ' (به‌جز پرداخت با ' . self::list_fa( $d['nofree'] ) . ').' : '.';
+				$a .= '.';
 			}
 			if ( $d['club'] ) {
 				$parts = array();
@@ -277,6 +277,9 @@ final class VPC_Info {
 					$parts[] = $c[1] . ( $c[2] > 0 ? ' از ' . VPC_Core::money( $c[2] ) : ' در هر سپارش' );
 				}
 				$a .= ' اعضای باشگاه مشتریان: جایگاه ' . implode( '، ', $parts ) . '.';
+			}
+			if ( $d['nofree'] ) {
+				$a .= ' ارسال رایگان شامل پرداخت با ' . self::list_fa( $d['nofree'] ) . ' نمی‌شود.';
 			}
 			$q[] = array( 'از چه مبلغی ارسال رایگان است؟', trim( $a ) );
 		}
@@ -354,8 +357,8 @@ final class VPC_Info {
 			$h   .= '<li>' . esc_html( $c[0] ) . ' اعضای جایگاه ' . esc_html( $c[1] ) . ' ' . $name . ': ' . $line . '</li>';
 		}
 		$h .= '</ul>';
-		if ( $d['free'] > 0 && $d['nofree'] ) {
-			$h .= '<p class="vps-muted">ارسال رایگان همگانی شامل پرداخت با ' . esc_html( self::list_fa( $d['nofree'] ) ) . ' نمی‌شود.</p>';
+		if ( $d['nofree'] ) {
+			$h .= '<p class="vps-muted">ارسال رایگان (همگانی و باشگاه مشتریان) شامل پرداخت با ' . esc_html( self::list_fa( $d['nofree'] ) ) . ' نمی‌شود.</p>';
 		}
 		return $h . '</div></section>';
 	}
