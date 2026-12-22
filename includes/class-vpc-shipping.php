@@ -165,6 +165,15 @@ final class VPC_Shipping {
 			$has_free = false;
 			$free     = array();
 		}
+		// روش‌های دیگرِ بی‌هزینه (نرخ ثابت صفر، افزونه‌های دیگر) هم برای این درگاه‌ها کنار می‌روند؛ دریافت حضوری می‌ماند.
+		// ارسال رایگان باشگاه ورسکونتو بعداً (اولویت ۹۹۹) روی نرخ‌های عادی اعمال می‌شود و دست‌نخورده است.
+		if ( ! empty( $package['vpc_nofree'] ) ) {
+			foreach ( $others as $id => $rate ) {
+				if ( (float) $rate->get_cost() <= 0 && ! in_array( $rate->get_method_id(), array( 'local_pickup', 'pickup_location' ), true ) ) {
+					unset( $others[ $id ] );
+				}
+			}
+		}
 
 		$plan = VPC_Core::plan_rates(
 			array(

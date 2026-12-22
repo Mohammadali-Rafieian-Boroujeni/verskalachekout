@@ -71,6 +71,35 @@ final class VPC_Core {
 		return in_array( $gateway, self::clean_nofree_list( $nofree_ids ), true );
 	}
 
+	/**
+	 * نرخ عادیِ متناظر با روشی که رایگان گرفته شده بود.
+	 *
+	 * @param string $chosen شناسهٔ روش سفارش.
+	 * @param array  $rates  نرخ‌های همان سبد برای درگاه محدود: [ [شناسه، نام، هزینه] ].
+	 * @return array|null null = با درگاه محدود هم رایگان است (باشگاه، خانه اصفهان، دریافت حضوری).
+	 */
+	public static function normal_rate( $chosen, $rates ) {
+		$paid = array();
+		foreach ( $rates as $r ) {
+			if ( $r[0] === $chosen ) {
+				return $r[2] > 0 ? $r : null;
+			}
+			if ( self::RATE_PICKUP === $r[0] || 0 === strpos( $r[0], 'local_pickup' ) || 0 === strpos( $r[0], 'pickup_location' ) ) {
+				continue;
+			}
+			if ( $r[2] <= 0 ) {
+				return null; // گسیل برای این خریدار با درگاه محدود هم رایگان است.
+			}
+			$paid[] = $r;
+		}
+		foreach ( $paid as $r ) {
+			if ( in_array( $r[0], array( self::RATE_COURIER, self::RATE_POST ), true ) ) {
+				return $r;
+			}
+		}
+		return $paid ? $paid[0] : null;
+	}
+
 	public static function is_isfahan_city( $city ) {
 		return self::ISFAHAN === self::normalize_fa( $city );
 	}

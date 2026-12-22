@@ -196,6 +196,21 @@ check( 'gateway watcher does not depend on slot block', strpos( $js, 'watchGatew
 check( 'customer sees note under excluded gateway', strpos( $nf_ui, "'woocommerce_gateway_description'" ) !== false, true );
 check( 'JS recalculates on gateway change', strpos( $js, "input[name=\"payment_method\"]" ) !== false && strpos( $js, 'VPC.nofree' ) !== false, true );
 
+check( 'nofree also drops other zero-cost methods, keeps pickup (1.7.2)', strpos( $nf_ship, "array( 'local_pickup', 'pickup_location' )" ) !== false && strpos( $nf_ship, 'unset( $others[ $id ] );' ) !== false, true );
+
+/* --- پرداخت دوبارهٔ سفارش با درگاه محدود (۱.۷.۲) --- */
+$post = array( 'vereskala_post_shipping', 'گسیل سپارش', 150000.0 );
+$cour = array( 'vereskala_courier', 'پیک', 40000.0 );
+$pick = array( 'vereskala_pickup', 'دریافت', 0.0 );
+check( 'normal rate: free_shipping → post', VPC_Core::normal_rate( 'free_shipping:1', array( $post ) ), $post );
+check( 'normal rate: free courier → paid courier', VPC_Core::normal_rate( 'vereskala_courier', array( $cour, $pick ) ), $cour );
+check( 'normal rate: free rule → courier, not pickup', VPC_Core::normal_rate( 'vereskala_courier_rule_x', array( $pick, $cour ) ), $cour );
+check( 'normal rate: pickup stays free', VPC_Core::normal_rate( 'vereskala_pickup', array( $cour, $pick ) ), null );
+check( 'normal rate: khane isfahan stays free', VPC_Core::normal_rate( 'vereskala_free_hon_esfahan', array( array( 'vereskala_free_hon_esfahan', 'x', 0.0 ) ) ), null );
+check( 'normal rate: club stays free', VPC_Core::normal_rate( 'free_shipping:1', array( array( 'vereskala_post_shipping', 'x — رایگان برای طلایی', 0.0 ) ) ), null );
+check( 'normal rate: nothing offered', VPC_Core::normal_rate( 'free_shipping:1', array() ), null );
+check( 'pay class loaded and initialised', substr_count( file_get_contents( $root . '/vereskala-checkout.php' ), 'VPC_Pay::init();' ) + substr_count( file_get_contents( $root . '/vereskala-checkout.php' ), 'class-vpc-pay.php' ), 2 );
+
 /* --- شیوه‌های گسیل ویژه (۱.۲.۰) --- */
 $FOOD  = 10; // خوراکی
 $SNACK = 11; // زیردستهٔ خوراکی (والدها را item_cats می‌افزاید)

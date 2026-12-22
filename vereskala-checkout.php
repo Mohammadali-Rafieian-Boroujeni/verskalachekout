@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       تسویه‌حساب ورسکالا (Vereskala Checkout)
  * Description:       برگهٔ تسویه‌حساب فشرده، هزینهٔ حمل پویا (پیک اصفهان بر پایهٔ فاصله تا محل نشانی ذخیره‌شده در ورسکونتو، سایر شهرها بر پایهٔ وزن)، شیوه‌های گسیل ویژه و انتخاب زمان گسیل برای خریداران اصفهان. جایگزین بخش حمل‌ونقل functions.php قالب فرزند.
- * Version:           1.7.1
+ * Version:           1.7.2
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'VPC_VERSION', '1.7.1' );
+define( 'VPC_VERSION', '1.7.2' );
 define( 'VPC_FILE', __FILE__ );
 
 require_once __DIR__ . '/includes/class-vpc-core.php';
@@ -23,6 +23,7 @@ require_once __DIR__ . '/includes/class-vpc-settings.php';
 require_once __DIR__ . '/includes/class-vpc-shipping.php';
 require_once __DIR__ . '/includes/class-vpc-checkout.php';
 require_once __DIR__ . '/includes/class-vpc-info.php';
+require_once __DIR__ . '/includes/class-vpc-pay.php';
 
 add_action(
 	'before_woocommerce_init',
@@ -45,6 +46,7 @@ add_action(
 		VPC_Shipping::init();
 		VPC_Checkout::init();
 		VPC_Info::init();
+		VPC_Pay::init();
 	},
 	20
 );

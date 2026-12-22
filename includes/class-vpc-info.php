@@ -278,8 +278,8 @@ final class VPC_Info {
 				}
 				$a .= ' اعضای باشگاه مشتریان: جایگاه ' . implode( '، ', $parts ) . '.';
 			}
-			if ( $d['nofree'] ) {
-				$a .= ' ارسال رایگان شامل پرداخت با ' . self::list_fa( $d['nofree'] ) . ' نمی‌شود.';
+			if ( $d['free'] > 0 && $d['nofree'] ) {
+				$a .= ' ارسال رایگان همگانی شامل پرداخت با ' . self::list_fa( $d['nofree'] ) . ' نمی‌شود.';
 			}
 			$q[] = array( 'از چه مبلغی ارسال رایگان است؟', trim( $a ) );
 		}
@@ -357,8 +357,8 @@ final class VPC_Info {
 			$h   .= '<li>' . esc_html( $c[0] ) . ' اعضای جایگاه ' . esc_html( $c[1] ) . ' ' . $name . ': ' . $line . '</li>';
 		}
 		$h .= '</ul>';
-		if ( $d['nofree'] ) {
-			$h .= '<p class="vps-muted">ارسال رایگان (همگانی و باشگاه مشتریان) شامل پرداخت با ' . esc_html( self::list_fa( $d['nofree'] ) ) . ' نمی‌شود.</p>';
+		if ( $d['free'] > 0 && $d['nofree'] ) {
+			$h .= '<p class="vps-muted">ارسال رایگان همگانی شامل پرداخت با ' . esc_html( self::list_fa( $d['nofree'] ) ) . ' نمی‌شود.' . ( $d['club'] ? ' ارسال رایگان باشگاه مشتریان با همهٔ روش‌های پرداخت برقرار است.' : '' ) . '</p>';
 		}
 		return $h . '</div></section>';
 	}
