@@ -18,6 +18,9 @@ final class VPC_Core {
 
 	const ISFAHAN = 'اصفهان';
 
+	/** بیشترین زمان تأمین (روز). */
+	const SUPPLY_LIMIT = 90;
+
 	/* ------------------------------------------------------------------ */
 	/* متن و عدد                                                           */
 	/* ------------------------------------------------------------------ */
@@ -98,6 +101,105 @@ final class VPC_Core {
 			}
 		}
 		return $paid ? $paid[0] : null;
+	}
+
+	/* ------------------------------------------------------------------ */
+	/* زمان تأمین و تاریخ فروش ویژه (۱.۸.۰)                                  */
+	/* ------------------------------------------------------------------ */
+
+	/**
+	 * @param mixed $min کمینهٔ روز.
+	 * @param mixed $max بیشینهٔ روز.
+	 * @return int[]|null [کمینه، بیشینه]؛ null = زمان تأمین ندارد یا نامعتبر است.
+	 */
+	public static function clean_supply( $min, $max ) {
+		$min = trim( self::latin_digits( (string) $min ) );
+		$max = trim( self::latin_digits( (string) $max ) );
+		if ( ! preg_match( '/^\d{0,3}$/', $min ) || ! preg_match( '/^\d{0,3}$/', $max ) ) {
+			return null;
+		}
+		$a = '' === $min ? (int) $max : (int) $min;
+		$b = '' === $max ? (int) $min : (int) $max;
+		if ( '' === $min && $b > 0 ) {
+			$a = 0;
+		}
+		$out = array( min( $a, $b, self::SUPPLY_LIMIT ), min( max( $a, $b ), self::SUPPLY_LIMIT ) );
+		return $out[1] > 0 ? $out : null;
+	}
+
+	/** دیرترین کالا تعیین‌کننده است. */
+	public static function merge_supply( $list ) {
+		$out = null;
+		foreach ( $list as $d ) {
+			if ( $d ) {
+				$out = $out ? array( max( $out[0], $d[0] ), max( $out[1], $d[1] ) ) : $d;
+			}
+		}
+		return $out;
+	}
+
+	/** «۳ تا ۵ روز»، «۴ روز»، «تا ۵ روز» */
+	public static function supply_label( $d ) {
+		if ( $d[0] === $d[1] ) {
+			return self::fa_digits( $d[1] ) . ' روز';
+		}
+		return ( $d[0] > 0 ? self::fa_digits( $d[0] ) . ' ' : '' ) . 'تا ' . self::fa_digits( $d[1] ) . ' روز';
+	}
+
+	/** خورشیدی ← میلادی؛ null اگر چنین روزی نباشد. */
+	public static function j2g( $jy, $jm, $jd ) {
+		if ( $jm < 1 || $jm > 12 || $jd < 1 || $jd > 31 ) {
+			return null;
+		}
+		// نوروز همیشه ۱۹ تا ۲۲ مارس است؛ روز درست با خود g2j تأیید می‌شود.
+		$offset = $jm <= 7 ? ( $jm - 1 ) * 31 : 186 + ( $jm - 7 ) * 30;
+		$base   = new DateTimeImmutable( ( $jy + 621 ) . '-03-19', new DateTimeZone( 'UTC' ) );
+		for ( $i = 0; $i < 5; $i++ ) {
+			$d = $base->modify( '+' . ( $offset + $jd - 1 + $i ) . ' days' );
+			$g = array( (int) $d->format( 'Y' ), (int) $d->format( 'n' ), (int) $d->format( 'j' ) );
+			if ( self::g2j( $g[0], $g[1], $g[2] ) === array( $jy, $jm, $jd ) ) {
+				return $g;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * «۱۴۰۵/۱۰/۱۲» یا «2027-01-02» ← آغاز یا پایان همان روز.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	public static function parse_date( $text, DateTimeZone $tz, $end_of_day ) {
+		if ( ! preg_match( '#^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})$#', trim( self::latin_digits( (string) $text ) ), $m ) ) {
+			return null;
+		}
+		$g = array( (int) $m[1], (int) $m[2], (int) $m[3] );
+		if ( $g[0] >= 1300 && $g[0] < 1500 ) {
+			$g = self::j2g( $g[0], $g[1], $g[2] );
+		} elseif ( $g[0] < 2000 || $g[0] > 2100 || ! checkdate( $g[1], $g[2], $g[0] ) ) {
+			return null;
+		}
+		if ( ! $g ) {
+			return null;
+		}
+		return new DateTimeImmutable( sprintf( '%04d-%02d-%02d %s', $g[0], $g[1], $g[2], $end_of_day ? '23:59:59' : '00:00:00' ), $tz );
+	}
+
+	/** «2027-01-02» ← «۱۴۰۵/۱۰/۱۲» */
+	public static function jalali_date( $ymd ) {
+		list( $y, $m, $d ) = array_map( 'intval', explode( '-', $ymd ) );
+		return self::fa_digits( vsprintf( '%04d/%02d/%02d', self::g2j( $y, $m, $d ) ) );
+	}
+
+	/** وضعیت فروش ویژه برای ستون فهرست محصولات. */
+	public static function sale_label( $from, $to, $now, $from_text, $to_text ) {
+		if ( $to && $to < $now ) {
+			return 'پایان‌یافته در ' . $to_text;
+		}
+		if ( $from > $now ) {
+			return 'از ' . $from_text . ( $to ? ' تا ' . $to_text : '' );
+		}
+		return $to ? 'فعال تا ' . $to_text : 'فعال، بدون پایان';
 	}
 
 	public static function is_isfahan_city( $city ) {
@@ -434,13 +536,15 @@ final class VPC_Core {
 	 * @param int               $lead_minutes کمینهٔ فاصله تا شروع بازه.
 	 * @return array [ [value,label] ]
 	 */
-	public static function build_slots( DateTimeImmutable $now, $days, $slots, $closed, $lead_minutes ) {
+	public static function build_slots( DateTimeImmutable $now, $days, $slots, $closed, $lead_minutes, $supply_days = 0 ) {
 		$out    = array();
 		$closed = array_map( 'intval', (array) $closed );
 		$found  = 0;
 		$limit  = $now->modify( '+' . max( 0, (int) $lead_minutes ) . ' minutes' );
 
-		for ( $i = 0; $i < 21 && $found < $days; $i++ ) {
+		$first  = max( 0, (int) $supply_days ); // بازه‌ها پس از تأمین همهٔ کالاها آغاز می‌شوند.
+
+		for ( $i = $first; $i < $first + 21 && $found < $days; $i++ ) {
 			$day = $now->setTime( 0, 0 )->modify( "+$i day" );
 			if ( in_array( (int) $day->format( 'w' ), $closed, true ) ) {
 				continue;

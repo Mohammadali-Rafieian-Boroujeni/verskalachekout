@@ -198,6 +198,39 @@ check( 'JS recalculates on gateway change', strpos( $js, "input[name=\"payment_m
 
 check( 'nofree also drops other zero-cost methods, keeps pickup (1.7.2)', strpos( $nf_ship, "array( 'local_pickup', 'pickup_location' )" ) !== false && strpos( $nf_ship, 'unset( $others[ $id ] );' ) !== false, true );
 
+/* --- زمان تأمین و فروش ویژهٔ گروهی (۱.۸.۰) --- */
+check( 'supply 3-5', VPC_Core::clean_supply( '۳', '5' ), array( 3, 5 ) );
+check( 'supply swapped', VPC_Core::clean_supply( 5, 3 ), array( 3, 5 ) );
+check( 'supply only max', VPC_Core::clean_supply( '', '5' ), array( 0, 5 ) );
+check( 'supply only min = exact', VPC_Core::clean_supply( '4', '' ), array( 4, 4 ) );
+check( 'supply empty / zero / text / negative', array( VPC_Core::clean_supply( '', '' ), VPC_Core::clean_supply( 0, 0 ), VPC_Core::clean_supply( 'x', '5' ), VPC_Core::clean_supply( '-2', '5' ) ), array( null, null, null, null ) );
+check( 'supply capped', VPC_Core::clean_supply( 10, 500 ), array( 10, 90 ) );
+check( 'supply labels', array( VPC_Core::supply_label( array( 3, 5 ) ), VPC_Core::supply_label( array( 4, 4 ) ), VPC_Core::supply_label( array( 0, 5 ) ) ), array( '۳ تا ۵ روز', '۴ روز', 'تا ۵ روز' ) );
+check( 'cart supply = slowest', VPC_Core::merge_supply( array( null, array( 1, 7 ), array( 3, 5 ) ) ), array( 3, 7 ) );
+check( 'cart without supply', VPC_Core::merge_supply( array( null, null ) ), null );
+$bad = 0;
+for ( $t = gmmktime( 12, 0, 0, 1, 1, 2020 ); $t < gmmktime( 12, 0, 0, 1, 1, 2045 ); $t += 86400 ) {
+	$g = array( (int) gmdate( 'Y', $t ), (int) gmdate( 'n', $t ), (int) gmdate( 'j', $t ) );
+	$j = VPC_Core::g2j( $g[0], $g[1], $g[2] );
+	if ( VPC_Core::j2g( $j[0], $j[1], $j[2] ) !== $g ) {
+		$bad++;
+	}
+}
+check( 'j2g reverses g2j for every day 2020–2044', $bad, 0 );
+check( 'j2g rejects 31 Mehr and 30 Esfand of a common year', array( VPC_Core::j2g( 1405, 7, 31 ), VPC_Core::j2g( 1405, 12, 30 ) ), array( null, null ) );
+$d1 = VPC_Core::parse_date( '۱۴۰۵/۱۰/۱', $tz, false );
+check( 'Jalali start of day', $d1 ? $d1->format( 'Y-m-d H:i:s' ) : '', '2026-12-22 00:00:00' );
+$d2 = VPC_Core::parse_date( '2026-12-25', $tz, true );
+check( 'Gregorian end of day', $d2 ? $d2->format( 'Y-m-d H:i:s' ) : '', '2026-12-25 23:59:59' );
+check( 'bad dates', array( VPC_Core::parse_date( '', $tz, false ), VPC_Core::parse_date( '1405/13/01', $tz, false ), VPC_Core::parse_date( '2026-02-30', $tz, false ), VPC_Core::parse_date( '12/10/1405', $tz, false ) ), array( null, null, null, null ) );
+check( 'jalali_date', VPC_Core::jalali_date( '2026-12-22' ), '۱۴۰۵/۱۰/۰۱' );
+check( 'sale labels', array( VPC_Core::sale_label( 0, 0, 100, '', '' ), VPC_Core::sale_label( 50, 200, 100, 'A', 'B' ), VPC_Core::sale_label( 150, 200, 100, 'A', 'B' ), VPC_Core::sale_label( 10, 50, 100, 'A', 'B' ) ), array( 'فعال، بدون پایان', 'فعال تا B', 'از A تا B', 'پایان‌یافته در B' ) );
+$sup = VPC_Core::build_slots( new DateTimeImmutable( '2026-11-19 09:00', $tz ), 3, array( array( 10, 14 ), array( 16, 20 ) ), array( 5 ), 120, 8 );
+check( 'slots start after supply days (8 days → Fri closed → Sat 28)', $sup[0][0], '2026-11-28|10-14' );
+$sup = VPC_Core::build_slots( new DateTimeImmutable( '2026-11-19 09:00', $tz ), 3, array( array( 10, 14 ) ), array( 5 ), 120, 90 );
+check( 'slots exist for the longest supply time', count( $sup ), 3 );
+check( 'slots() passes cart supply', strpos( $ship, '$supply ? $supply[1] : 0' ) !== false, true );
+
 /* --- پرداخت دوبارهٔ سفارش با درگاه محدود (۱.۷.۲) --- */
 $post = array( 'vereskala_post_shipping', 'گسیل سپارش', 150000.0 );
 $cour = array( 'vereskala_courier', 'پیک', 40000.0 );

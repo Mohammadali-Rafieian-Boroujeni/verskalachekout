@@ -40,6 +40,8 @@ final class VPC_Settings {
 			'vpc_slot_lead_min'      => '120',
 			'vpc_nofree_gateways'    => array(),
 			'vpc_nofree_note'        => 'ارسال رایگان همگانی شامل این روش پرداخت نمی‌شود.',
+			'vpc_supply_product_text' => 'این کالا از تأمین‌کننده تهیه می‌شود و {days} پس از سپارش به چرخهٔ گسیل افزوده می‌شود.',
+			'vpc_supply_cart_text'   => 'برخی کالاهای این سپارش از تأمین‌کننده تهیه می‌شوند. زمان تأمین: {days}؛ همهٔ سپارش پس از آن یک‌جا گسیل می‌شود.',
 			'vpc_compact_layout'     => 'yes',
 			'vpc_hide_country'       => 'yes',
 		);
@@ -193,6 +195,7 @@ final class VPC_Settings {
 			'courier'  => array( 'پیک اصفهان', 'dashicons-location' ),
 			'post'     => array( 'گسیل پستی', 'dashicons-email-alt' ),
 			'slots'    => array( 'زمان گسیل', 'dashicons-clock' ),
+			'supply'   => array( 'زمان تأمین', 'dashicons-backup' ),
 			'gateways' => array( 'درگاه‌ها', 'dashicons-money-alt' ),
 			'ui'       => array( 'چیدمان', 'dashicons-layout' ),
 		);
@@ -474,6 +477,11 @@ final class VPC_Settings {
 			),
 			$num( 'vpc_slot_lead_min', 'کمینهٔ فاصله تا شروع بازه (دقیقه)', 'بازه‌ای که کمتر از این تا شروعش مانده، بسته می‌شود.' ),
 			array( 'type' => 'sectionend', 'id' => 'vpc_slots_s' ),
+
+			array( 'type' => 'title', 'vpc_tab' => 'supply', 'id' => 'vpc_supply_s', 'title' => 'کالاهای دیرتر در چرخهٔ گسیل', 'desc' => 'بازهٔ تأمین هر کالا در «ویرایش محصول ← حمل و نقل» یا گروهی در «محصولات ← ویرایش دسته‌جمعی ← زمان تأمین» تعیین می‌شود (روز تقویمی، از روز سپارش). در برگهٔ محصول، سبد، تسویه‌حساب و سپارش نمایش داده می‌شود و بازه‌های پیک اصفهان پس از بیشترین زمان تأمین سبد آغاز می‌شوند. {days} در متن‌ها جای بازه می‌نشیند؛ متن خالی = بدون نمایش.' ),
+			array( 'id' => 'vpc_supply_product_text', 'title' => 'متن برگهٔ محصول', 'type' => 'textarea', 'default' => $d['vpc_supply_product_text'], 'css' => 'width:100%;min-height:60px' ),
+			array( 'id' => 'vpc_supply_cart_text', 'title' => 'متن تسویه‌حساب', 'type' => 'textarea', 'default' => $d['vpc_supply_cart_text'], 'css' => 'width:100%;min-height:60px' ),
+			array( 'type' => 'sectionend', 'id' => 'vpc_supply_s' ),
 
 			array( 'type' => 'title', 'vpc_tab' => 'gateways', 'id' => 'vpc_nofree', 'title' => 'درگاه‌های بدون ارسال رایگان', 'desc' => 'اگر خریدار یکی از این درگاه‌ها را برگزیند، ارسال رایگان (حمل رایگان ووکامرس، پیک رایگان، قاعده‌های رایگان و روش‌های بی‌هزینهٔ دیگر) برایش اعمال نمی‌شود و هزینهٔ عادی ارسال نمایش داده می‌شود. فقط «خانه اصفهان»، ارسال رایگان اعضای باشگاه ورسکونتو و دریافت از فروشگاه رایگان می‌مانند. ترب‌پی هم قابل انتخاب است؛ پیش از افزودن آن بند ۱.۲ قرارداد ترب‌پی (هزینهٔ ارسال یکسان با درگاه نقدی) را بررسی کنید.' ),
 			array(
